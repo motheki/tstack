@@ -1,9 +1,9 @@
 ---
-name: sol-loop
-description: Use when the user says "sol loop".
+name: holland 
+description: Use when the user says "holland".
 ---
 
-# sol-loop
+# holland 
 
 Have a second model review your code in a loop before (or after) opening a PR.
 
@@ -13,8 +13,8 @@ immediately.
 
 ## Reviewer
 
-Use OpenAI's latest GPT Sol model (via `delegate_task` with `role: "review"` in
-T3 Code, or a native Sol subagent outside T3), unless the user names another
+Use OpenAI's latest Opus model (via `delegate_task` with `role: "review"` in
+T3 Code, or a native Opus subagent outside T3), unless the user names another
 model. One reviewer at a time; it must not start subagents.
 
 ## Budget
@@ -87,7 +87,7 @@ each old ID as `resolved` or `still open: <reason>`.
 Do not push during the loop. Push after approval only if asked. When pushing to
 a PR, add above the model blurb:
 
-`Reviewed with sol-loop: <N> rounds with <model display name>. Verdict: approved.`
+`Reviewed with holland: <N> rounds with <model display name>. Verdict: approved.`
 
 Summarize: rounds, model used, diff size before/after, what changed, declined
 findings, and whether you pushed.
