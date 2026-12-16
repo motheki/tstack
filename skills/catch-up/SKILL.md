@@ -15,6 +15,15 @@ PR. Use `leaving-pr-comments` for every GitHub comment.
 
 ## 1. Check if the work is still needed
 
+In T3 Code read any supplied thread ID with `t3_thread_read` and use its
+`link` verbatim. Recover context with `list_thread_pull_requests` and
+`list_thread_issues` for the target thread. Confirm ownership from the
+history. A linked item alone does not establish ownership. Verify live state
+with `pull_request_read` and `read_issue`. Use `pull_request_list` for related
+work, `pull_request_update` for authorized closures, and `set_issue_state`
+for obsolete issues. After a push immediately `link_pull_request` by full
+URL or `link_pull_requests` for all layers. Report link failures.
+
 Fetch latest `origin` and verify against live GitHub and the current default
 branch:
 
@@ -43,8 +52,10 @@ work is still needed or when dropping is a borderline call.
    unhandled items, and user-owned dirty worktree files untouched and note
    them. In T3 Code, call `unwatch_pull_request` if watching.
 4. **Settle:** If every close and comment succeeded, call `t3_thread_organize`
-   with `settle` as your last tool call when in T3 Code, then post a brief
-   receipt. On any failure, report the blocker and leave the thread unsettled.
+   with `action: "settle"` as your last tool call in T3 Code. Omit `threadId`
+   for this thread. Only target another thread when explicitly requested.
+   Post a brief receipt. On any failure, report the blocker and leave the
+   thread unsettled.
 
 ## 2B. CONTINUE — modernize and ELI5
 
@@ -60,8 +71,8 @@ work is still needed or when dropping is a borderline call.
      `--force-with-lease` against the pre-rebase head SHA.
    - With no PR yet, rebase a clean local branch onto latest base and leave
      dirty edits untouched.
-2. **ELI5:** Leave the thread unsettled and summarize in plain English so the
-   user can scan it in 15 seconds (no commit logs or diff play-by-play):
+2. **ELI5:** Unwatch before handoff. Leave the thread unsettled and summarize
+   in plain English so the user can scan it in 15 seconds.
    - **What this is:** one sentence on the problem and why it still matters.
    - **Where it's at:** PR/issue link, what's built, rebase/rework status, and
      live CI/review state.

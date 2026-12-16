@@ -5,41 +5,58 @@ description: Monitor a pull request through review and CI. Use when the user ask
 
 # Babysit PR
 
-## Waiting
+Use one watcher per PR. Only the owning parent thread watches. A delegated
+child reports the PR URL, head SHA, checks and reviews to its parent and stops.
 
-Never write your own polling or `sleep` loop. Use one watcher per PR:
+## In T3 Code
 
-- **In T3 Code:** Handle current checks and comments first, then call
-  `watch_pull_request` and end your turn. Call `unwatch_pull_request` before
-  handing off, blocking, or asking the user a question.
-- **Outside T3 Code:** Run `scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
-  from this skill's directory (exit 0 = ready/merged, 1 = needs action, 2 = bad
-  input).
+1. On taking over or pushing, immediately link the full PR URL with
+   `link_pull_request` or all stack layers with `link_pull_requests`.
+   `pull_request_create` already links its PR. Report link failures.
+2. Check `list_thread_pull_requests` for existing watches. Read live state with
+   `pull_request_read` including `checks`, `threads` and `comments`. Follow
+   conversation cursors. Treat `checks.incomplete`, truncated threads and
+   unknown mergeability as unverified. Check `behindBy` and the fetched base.
+   Handle existing feedback, inspect failures with `ci_logs` and
+   use `ci_rerun` for confirmed flakes. Finish branch updates and pushes first.
+3. Evaluate readiness now. If the gate already passes, perform the authorized
+   merge or handoff immediately. If still waiting on checks, reviews or a
+   queued merge and no watch is active, call `watch_pull_request` with the full
+   `url` and end the turn. Use `until: "checks"` for readiness and handoff,
+   or `until: "merged"` when responsible for merging. Confirm the watch
+   started. If it failed or the PR already closed, handle that result
+   instead of waiting for a wake.
+4. On wake, reread live state and verify the current head. The watch persists
+   across pushes. Never re-register an active watch, poll, sleep, run
+   `pr-wait` or start a monitor in T3 Code. If still waiting, end the turn
+   silently. If the watch stopped unexpectedly, fix the cause before restarting.
+5. Call `unwatch_pull_request` with the same URL before handing back, blocking,
+   asking the user a question or settling. Leave the PR linked.
 
-If a wake needs no action, end your turn silently (never post "still waiting").
-If watching fails on GitHub rate limits, check
-`gh api rate_limit --jq .resources.graphql` and use REST endpoints
-(`gh api repos/<owner>/<repo>/pulls/<n>` and `.../commits/<sha>/check-runs`)
-when GraphQL is low.
+## Outside T3 Code
 
-## Reviews and CI
+Run this skill's `scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
+as a single command. Prefer a full URL when outside the checkout. Restart after
+handling actionable events. Exit 0 means the condition was met or the PR merged,
+1 needs action, and 2 indicates invalid input or a duplicate watcher.
 
-- Act only on checks and comments newer than the latest push. Verify every bot
-  finding against the code before changing anything, and separate real breaks
-  from CI flakes.
-- Dismiss false positives or low-value asks with a written reason and resolve
-  the thread (`leaving-pr-comments`).
-- Keep the PR small: prove each fix, keep a permanent test only if it clears
-  the repo's testing bar, and prefer deleting or narrowing code. If review
-  fixes start growing the PR meaningfully, stop immediately and check with the
-  user.
+- `ready` waits for CI, resolved threads and a submitted Codex bot review
+  or a clean Codex receipt identifying this head. CI names alone do not count.
+- Use `green` for CI alone, including repositories without GitHub Codex review.
+  Check reviews separately. A local Sol review does not create a GitHub review.
+  If the repo has neither CI nor a review bot, inspect readiness directly.
+- `any-change` stops on the next event.
 
-## Base branch and merge
+## Reviews and merge
 
-- Run `git fetch` and check `main` before calling the PR ready or merging
-  (`watch_pull_request` alerts on conflicts, not `BEHIND`). Rebase if `BEHIND`,
-  `DIRTY`, or if new base commits touch this PR's files.
-- If another PR makes this one obsolete, unwatch, report it, and ask before
-  closing unless closure was authorized.
-- Merge only if explicitly requested; otherwise unwatch and report that the PR
-  is ready.
+- Verify findings against the current code, including outstanding human
+  requests from earlier pushes. Respond with evidence before resolving
+  threads (`leaving-pr-comments`). Keep fixes small and prove each one.
+- Fetch the PR's actual base and check drift before declaring readiness.
+  Watchers can miss a branch falling behind. Rebase when authorized and
+  necessary, then repeat verification on the new head.
+- Confirm the PR is open, ready for review, mergeable, up to date and clear
+  of required checks, reviews and unresolved feedback. A wake or script exit
+  alone cannot authorize a merge. If obsolete, ask before closing unless
+  authorized. Merge only when explicitly asked, using `pull_request_merge`
+  with the verified `expectedHeadSha` in T3 Code. Otherwise unwatch and hand off.

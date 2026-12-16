@@ -20,6 +20,14 @@ still belongs.
 
 ## Check intent and drift
 
+In T3 Code use `pull_request_read` with body, diff, comments, threads and
+checks, plus `pull_request_list` for related PRs. Use the returned base and
+head SHA. On takeover or push, immediately `link_pull_request` by full URL
+(or `link_pull_requests` for all stack layers). Report failures. Skip linking
+for a read-only assessment. Reread the head after pushing. If monitoring
+was requested, use `babysit-pr`. Otherwise call `unwatch_pull_request` for
+any active watch on this PR before handoff.
+
 Fetch latest base and PR head, record the pre-rebase head SHA, and read the
 PR's goal, reviews, and full diff. Inspect commits and merged/open PRs on the
 base branch since divergence for conceptual conflicts:

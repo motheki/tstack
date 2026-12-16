@@ -24,27 +24,35 @@ Only assume this autonomy when the user explicitly says "full send".
 2. **Prove it:** Verify every change directly (repro before/after, repo checks,
    or running the app for UI/runtime work). Delete temporary repro tests unless
    they clear the repo's testing bar.
-3. **Open the PR:** Rebase onto the latest default branch and open a real PR
-   (not a draft) with a short problem/fix summary, a Verification note
-   (`Tests kept: none` is fine), and your model/harness blurb. Attach
-   screenshots when they help and you have a way to upload them.
-4. **Babysit to green:** Once the PR is filed, use `babysit-pr`
-   (`watch_pull_request` in T3 Code) to stay active through CI and review bots.
-   Prove any fixes before pushing.
-5. **Merge:** When the merge gate passes, merge via the repo's normal method
-   (never `--admin`). If a merge queue or auto-merge is used, wait until GitHub
-   shows the PR as merged.
-6. **Report:** Share the PR link, merge commit, proof, and decisions made.
+3. **Review** the change on the freshly fetched target base with `holland`
+   (latest Codex Sol). Rebase first if needed and rerun proof. Resolve
+   substantive findings before filing. Report a blocked review honestly.
+4. **File** or update a non-draft PR with `file-pr`. Include verification,
+   the review result and model attribution. Link every layer in T3 Code.
+5. **Babysit** with `babysit-pr`. Prove fixes and recheck changed behavior
+   with `holland` before pushing. In T3 Code the owning thread uses
+   `watch_pull_request` with `until: "merged"` when waiting. Resume at
+   this step on a wake. Use `unwatch_pull_request` before handoff or questions.
+6. **Merge:** When the merge gate passes, merge via the repo's normal method
+   (never `--admin`). In T3 Code use `pull_request_merge` with
+   `expectedHeadSha` set to the verified `headSha` from `pull_request_read`.
+   If the head changed, repeat proof and review on the new diff.
+   Reread the PR if the result is open or unknown. While a queue or automatic
+   merge is pending, keep a `merged` watch active. Verify the final state
+   and retrieve the merge commit from the host if T3 omits it.
+7. **Report:** Share the PR link, merge commit, proof, and decisions made.
 
 ## Merge gate
 
 All true on the latest commit:
 
 - Proof covers every change in the diff.
-- Required checks are green and review bots finished (each finding fixed or
-  dismissed with a reason; ignore bot "needs human review" stamps if confident).
-- No human review still requests changes.
-- Branch is up to date with the default branch and mergeable (`BEHIND` or
+- All required checks and approvals passed. Configured review bots finished
+  and each finding was fixed or dismissed with a reason.
+- No human review still requests changes. If T3 omits the review decision or
+  reviewed commit IDs, check those fields through the host API. Confirm
+  required approvals apply to this head under the repository's rules.
+- Branch is up to date with the target base and mergeable (`BEHIND` or
   `DIRTY` means rebase and re-verify).
 
 ## Asking the user

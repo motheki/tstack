@@ -9,6 +9,26 @@ Before filing, check whether a PR for this branch already exists. Review the
 diff locally against the base branch (usually `origin/main`) to make sure its
 contents match the goal.
 
+## In T3 Code
+
+1. Check `pull_request_list` and `pull_request_read` for a match on repository,
+   head branch and target base. Record the verified local commit.
+2. For a new PR, `pull_request_create` pushes the branch and links the result.
+   Supply the intended base, title, body and `draft: false`. Supply `head` when
+   working in another checkout. Treat `created: false` as an existing PR.
+3. For an existing PR, push any authorized local commits first. Stop on an
+   unexpected divergence. Verify the remote head before publishing proof.
+   Use `pull_request_update` for metadata, preserving unrelated sections.
+4. After either path use `pull_request_read` to verify the URL, base and
+   `headSha` against the tested commit. Recheck any new changes.
+
+Immediately after a takeover, push or creation outside `pull_request_create`,
+call `link_pull_request` with the full URL or `link_pull_requests` with all
+stack URLs. Report link failures. Skip links for read-only examples. Use
+`link_issue` for issues taken on or filed.
+
+## Title and body
+
 PR titles usually become commit messages, so follow the repository's title
 conventions. Look at recently merged PRs and Git history for examples. Prefer a
 concise, human-readable title that explains why the change matters:
@@ -50,10 +70,12 @@ substitute another model's name.
 Before submission, check the title, description, quotes, and attachments for
 secrets and private details.
 
-Open a real PR rather than a draft so review bots run. If `gh pr create` fails
+Outside T3 Code open a non-draft PR with `gh pr create`. If it fails
 because the GraphQL rate limit is used up, open it through REST with
-`gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`. If the user also asked
-to babysit it, continue with the `babysit-pr` skill.
+`gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`.
+
+If the user asked for monitoring or further work depends on CI or review,
+continue with `babysit-pr`. Otherwise return the PR link without starting a watch.
 
 Do not post a follow-up PR comment unless it serves the user's request. When a
 comment is needed, use the `leaving-pr-comments` skill.

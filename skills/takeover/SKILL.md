@@ -13,6 +13,17 @@ Read the source PR, branch, or thread, including review findings and the user's
 later corrections. Resolve the handoff to the actual code and current head,
 and account for uncommitted work. Treat the handoff as context, not proof.
 
+In T3 Code read a supplied thread ID with `t3_thread_read` before acting.
+Use `t3_thread_list` or `t3_thread_search` if only a title was given. Follow
+history cursors for the original request and later corrections. Use the
+returned `link` verbatim when referring to the thread. Inspect its
+`list_thread_pull_requests` and `list_thread_issues` with the source
+`threadId`, then verify live state with `pull_request_read`. Do not change the
+source thread or its watches. Immediately `link_pull_request` in this thread
+for work taken over in place, or `link_pull_requests` for the entire stack,
+using full URLs. Link issues taken on with `link_issue`. A PR consulted only
+as background stays unlinked. Report link failures.
+
 For a replacement PR, import the original commits onto a new branch and add
 your fixes separately. Honor an explicitly requested in-place or stacked
 continuation instead. Do not overwrite unrelated work or change the original

@@ -1,21 +1,35 @@
 ---
 name: holland
-description: Use when the user says "holland".
+description: Run a Codex review loop when asked for "holland", "sol loop", or "sol-loop".
 ---
 
 # holland
 
-Have a second model review your code in a loop before (or after) opening a PR.
-
-Make the smallest possible changes to satisfy the reviewer. Push back on scope
-creep. If the PR size starts to grow meaningfully from review changes, stop
-immediately.
+Have an independent Codex reviewer check the change before or after opening a PR.
+Keep fixes focused. Stop if review changes start growing the PR meaningfully.
 
 ## Reviewer
 
-Use OpenAI's latest Sol model (via `delegate_task` with `role: "review"` in
-T3 Code, or a native Sol subagent outside T3), unless the user names another
-model. One reviewer at a time; it must not start subagents.
+Use the newest Sol model offered by Codex unless the user names another model.
+Choose by version among available Sol models, not by catalog order, the parent
+model, or the newest GPT overall. Report an unavailable target instead of silently
+switching models. Use one read-only reviewer at a time.
+
+- For a native Codex child, check the live model list (e.g. `list_agent_models`).
+  Pass the exact model ID to `spawn_agent` with `fork_turns: "none"` and the
+  complete brief. Wait for its result.
+- In T3 Code use native delegation when it supports the requested model and
+  settings. When T3 delegation is needed, call `orchestrator_capabilities`
+  once per thread before the first `delegate_task`. Use `search: "sol"`
+  for the default review or search for the requested override. Select a runnable
+  provider for that target (Codex for Sol). Send `role: "review"`, the brief as
+  `task`, and set `target.providerInstanceId` and `target.model` to the
+  selected provider instance ID and model ID.
+  Use the shared checkout so uncommitted changes are visible. Follow the
+  returned `next` instruction. Never poll or use `t3_thread_send` for a recheck.
+- Reviewers must never launch children or watch PRs. The parent owns pushes,
+  links and watches. For an existing PR use `pull_request_read` to confirm the
+  base and head. A review alone does not take ownership.
 
 ## Budget
 
@@ -29,14 +43,14 @@ model. One reviewer at a time; it must not start subagents.
 Check `git status --short` and keep unrelated changes out of scope (stop and
 ask if they overlap). Find the base commit (`git merge-base HEAD
 origin/<base-branch>` after `git fetch origin`, or `HEAD` for uncommitted work
-only). Run the relevant checks before sending for review.
+only). Record `git diff --shortstat <base>` and run checks before review.
 
 ## 2. Review brief
 
 Send this brief in round 1:
 
 ```
-Review only. Do not edit, commit, push, comment on PRs, or start subagents.
+Review only. Do not edit, commit, push, comment, watch PRs, or start subagents.
 Repo: <abs path>
 Base: <sha> (diff with `git diff <base> [-- <paths>]`, plus untracked files in `git status --short`)
 Intent: <1-2 sentences>
@@ -73,9 +87,8 @@ from review changes, stop immediately and check with the user before doing more.
 Run another round only if a blocker or `should` is still open, or if behavior
 code changed after the last review.
 
-Send a fresh review task (or follow up the saved subagent) with the original
-brief, what you fixed or disputed (with evidence), and the diff since the last
-round. Ask the reviewer to check only open findings and changed code, and mark
+Start a fresh reviewer each round with the original brief, what you fixed
+or disputed (with evidence), and the diff since the last round. Ask the reviewer to check only open findings and changed code, and mark
 each old ID as `resolved` or `still open: <reason>`.
 
 ## 5. Finish
@@ -85,7 +98,8 @@ each old ID as `resolved` or `still open: <reason>`.
   the user decide. Hitting the round limit is not approval.
 
 Do not push during the loop. Push after approval only if asked. When pushing to
-a PR, add above the model blurb:
+a PR, link it immediately in T3 Code with `link_pull_request` (full URL).
+Use `pull_request_update` to add this above the model blurb, preserving other text.
 
 `Reviewed with holland: <N> rounds with <model display name>. Verdict: approved.`
 
