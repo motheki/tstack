@@ -1,9 +1,9 @@
 ---
-name: holland 
+name: holland
 description: Use when the user says "holland".
 ---
 
-# holland 
+# holland
 
 Have a second model review your code in a loop before (or after) opening a PR.
 
@@ -13,8 +13,8 @@ immediately.
 
 ## Reviewer
 
-Use OpenAI's latest Opus model (via `delegate_task` with `role: "review"` in
-T3 Code, or a native Opus subagent outside T3), unless the user names another
+Use OpenAI's latest Sol model (via `delegate_task` with `role: "review"` in
+T3 Code, or a native Sol subagent outside T3), unless the user names another
 model. One reviewer at a time; it must not start subagents.
 
 ## Budget
