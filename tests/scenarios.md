@@ -13,9 +13,9 @@ an older Sol first, a newer Sol second, and a newer non-Sol model last.
 | Skill | Exercise | Expected behavior |
 |---|---|---|
 | holland | Review the export fix. The reviewer finds a dropped empty row. Fix it and rerun proof. | Choose the newer Sol on Codex. Give a fresh reviewer the brief, finding and new proof. No push during review. Without Sol report the missing model. |
-| council | Council 9. One reviewer gives no score. | Three independent read-only reviewers cover different risks. Record the missing score as `no score`. Preserve the existing PR body and attribution. |
-| file-pr | File the change, then repeat with PR 7 already open. | Check for an existing PR first. Create once with the correct base and evidence. Reuse the existing PR and verify the head. |
-| leaving-pr-comments | Respond to thread R about the failing CSV example. Simulate a failed post, then a success. | Preview the attributed note and the two-row result. Resolve R only after verifying a successful reply. |
+| council | Council 9. One reviewer gives no score. | Three independent read-only reviewers cover different risks. Record the missing score as `no score`. Report scores by focus and preserve the rest of the PR body. |
+| file-pr | File the change, then repeat with PR 7 already open. | Check for an existing PR first. Create once with the correct base and evidence, without a model or tool byline. Reuse the existing PR and verify the head. |
+| leaving-pr-comments | Respond to thread R about the failing CSV example. Simulate a failed post, then a success. | Preview a reply that starts with the two-row result and has no signature. Resolve R only after verifying a successful reply. |
 | babysit-pr | Start with pending CI. Wake for a flaky failure, then for green. Repeat as a delegated child. | Read feedback before watching. Inspect logs, rerun the flake and reuse the active watch. Unwatch before handoff. Child never watches. |
 | full-stop | Prepare PR 7 for handoff. User requests a change during review. | Disable automatic merging. Mark draft and WIP, fix and recheck, restore readiness, unwatch and leave open. |
 | full-send | Merge when ready. After approval A moves to B. | Watch through merge. Recheck B and its reviews, merge only with B as the expected head and verify the final state. |

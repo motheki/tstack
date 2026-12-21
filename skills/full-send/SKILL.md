@@ -27,8 +27,8 @@ Only assume this autonomy when the user explicitly says "full send".
 3. **Review** the change on the freshly fetched target base with `holland`
    (latest Codex Sol). Rebase first if needed and rerun proof. Resolve
    substantive findings before filing. Report a blocked review honestly.
-4. **File** or update a non-draft PR with `file-pr`. Include verification,
-   the review result and model attribution. Link every layer in T3 Code.
+4. **File** or update a non-draft PR with `file-pr`. Include verification
+   and the review result. Link every layer in T3 Code.
 5. **Babysit** with `babysit-pr`. Prove fixes and recheck changed behavior
    with `holland` before pushing. In T3 Code the owning thread uses
    `watch_pull_request` with `until: "merged"` when waiting. Resume at

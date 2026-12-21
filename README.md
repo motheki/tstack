@@ -11,7 +11,7 @@ and uses native [T3 Code](https://github.com/pingdotgg/t3code) tools when availa
 |---|---|---|
 | `holland` | “Holland this diff” or “Sol loop” | One Sol reviewer checks the change and rechecks substantive fixes. |
 | `council` | “Council 9” | Three independent Sol reviewers score correctness, integrations and failure handling. |
-| `file-pr` | “File a PR” | Opens or updates a PR with the problem, fix, proof and attribution. |
+| `file-pr` | “File a PR” | Opens or updates a PR with the problem, fix and proof. |
 | `babysit-pr` | “Babysit PR 7” | Monitors checks and reviews, handles findings and hands back when ready. |
 | `full-stop` | “Fix the bug, full stop” | Proves, reviews, files and watches the PR. Leaves it open for you to merge. |
 | `full-send` | “Fix the bug, full send” | Also authorizes merging once the verified head clears every gate. |

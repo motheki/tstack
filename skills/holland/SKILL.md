@@ -99,9 +99,8 @@ each old ID as `resolved` or `still open: <reason>`.
 
 Do not push during the loop. Push after approval only if asked. When pushing to
 a PR, link it immediately in T3 Code with `link_pull_request` (full URL).
-Use `pull_request_update` to add this above the model blurb, preserving other text.
+Use `pull_request_update` to record the round count and verdict in the PR
+body, preserving other text. Example: `Review: approved after 2 rounds.`
 
-`Reviewed with holland: <N> rounds with <model display name>. Verdict: approved.`
-
-Summarize: rounds, model used, diff size before/after, what changed, declined
-findings, and whether you pushed.
+Summarize in the user thread: rounds, model used, diff size before/after,
+what changed, declined findings, and whether you pushed.

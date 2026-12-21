@@ -5,51 +5,22 @@ description: Use whenever leaving comments on GitHub.
 
 # Leaving PR Comments
 
-Prefix every agent-authored comment left on the user's behalf with this GitHub
-note callout:
-
-```md
-> [!NOTE]
-> 🤖 **<model> responding on behalf of <user>**
-
-Actual comment starts here.
-```
-
-Use the human-readable name of the model that wrote the comment, as reported by
-the harness, runtime info, or model catalog, and the user's name or GitHub
-login. Treat models reported by the harness as public by default; do not omit or
-replace a known model name because it is newer than your training cutoff or
-unfamiliar.
-
-Use the harness name alone only when the harness does not expose a model name.
-Do not guess or substitute another model's name.
-
-Before posting, check the entire comment, including quoted text and
-attachments, for secrets and private details.
-
-Keep the attribution inside the note and the actual reply outside it. The
-context line must start with the robot emoji. Do not add a horizontal rule,
-Setext underline, heading, signature footer, or a second attribution.
-
-Apply this format to top-level PR comments, inline review comments, replies to
-bots or reviewers, and written explanations used before resolving or
-dismissing feedback. Do not add it to PR descriptions, commit messages, or text
-the user explicitly asked to post verbatim without attribution.
-
-Write the comment itself in a direct style:
+Write top-level comments, inline findings and replies directly:
 
 - Lead with the conclusion.
 - Cite the relevant code, behavior, check, or reproduction.
 - Keep it concise and avoid filler, canned thanks, or status narration.
 - Distinguish verified facts from judgment.
 
+Before posting, preview the final Markdown and check the entire comment,
+including quoted text and attachments, for secrets and private details.
+
 In T3 Code use `pull_request_respond` with `body` and the target PR. For a
 reply set `reviewThreadId` to the matching `conversation.reviewThreads[].id`
 from `pull_request_read`. Confirm `replied: true` and verify delivery before
 a separate `resolved: true` call on that thread. Use
 `pull_request_review` for new inline findings and `comment_on_issue` for
-issues. Preserve the callout in each agent-authored body.
+issues.
 
-Preview the final Markdown before posting so quoting and blank lines render as
-shown. After posting, verify the returned URL or reread the posted text.
+After posting, verify the returned URL or reread the posted text.
 Resolve a review thread only after its response was posted successfully.

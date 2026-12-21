@@ -37,21 +37,21 @@ permanent tests on narrow fixes or UI polish when proof is provided.
 
 ## Reporting
 
-Report all results in the thread. For an owned PR, preserve the existing
-description and place the results before the final attribution line. In T3
-Code use `pull_request_read` with `include: ["body"]` and `pull_request_update`.
-Replace any prior council table. Use the actual model names and scores, e.g.
+Report all results in the thread. For an owned PR, append the results or
+replace the prior council table, preserving the rest of the description.
+In T3 Code use `pull_request_read` with `include: ["body"]` and
+`pull_request_update`. Report actual scores by review focus, e.g.
 
 ```markdown
 ## Council review
 
 Rounds: 2
 
-| Delegate | Round 1 | Round 2 |
+| Focus | Round 1 | Round 2 |
 | --- | --- | --- |
-| Sol (correctness) | 7/10 | 9/10 |
-| Sol (integrations) | 8/10 | 10/10 |
-| Sol (failure paths) | 7/10 | 9/10 |
+| Correctness | 7/10 | 9/10 |
+| Integrations | 8/10 | 10/10 |
+| Failure paths | 7/10 | 9/10 |
 ```
 
 Write `no score` if a delegate omits one; never invent a score.
