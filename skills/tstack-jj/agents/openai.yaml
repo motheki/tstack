@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tstack JJ"
+  short_description: "Use the Jujutsu Version control system in place of Git."
+  default_prompt: "Use $tstack-jj to operate the version control on this repository."
