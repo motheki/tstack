@@ -1,4 +1,4 @@
 interface:
-  display_name: "Tstack JJ"
-  short_description: "Use the Jujutsu Version control system in place of Git."
-  default_prompt: "Use $tstack-jj to operate the version control on this repository."
+  display_name: "Tstack jj (Jujutsu)"
+  short_description: "Rebase commits and manage PR bookmarks with jj"
+  default_prompt: "Use $tstack-jj to inspect my changes, rebase the task commits onto their fetched base and check the PR bookmark without pushing."

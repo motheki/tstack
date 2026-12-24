@@ -1,6 +1,9 @@
 ---
 name: takeover
-description: Take over existing work. Use when the user asks to take over a PR, branch, or agent thread, or requests a takeover.
+description: >-
+  Take over a PR, branch or thread when asked to assume responsibility
+  for existing work. Recover intent, preserve human credit, finish and
+  verify the continuation, and publish it when requested.
 ---
 
 # Takeover
@@ -11,7 +14,9 @@ another agent already built it.
 
 Read the source PR, branch, or thread, including review findings and the user's
 later corrections. Resolve the handoff to the actual code and current head,
-and account for uncommitted work. Treat the handoff as context, not proof.
+and account for local edits. Use `$tstack-jj` to inspect `jj status`,
+`jj log`, `jj diff` and the fetched source and base. Record the original
+change IDs, full head SHA and any work that exists only in the source workspace.
 
 In T3 Code read a supplied thread ID with `t3_thread_read` before acting.
 Use `t3_thread_list` or `t3_thread_search` if only a title was given. Follow
@@ -24,29 +29,34 @@ for work taken over in place, or `link_pull_requests` for the entire stack,
 using full URLs. Link issues taken on with `link_issue`. A PR consulted only
 as background stays unlinked. Report link failures.
 
-For a replacement PR, import the original commits onto a new branch and add
-your fixes separately. Honor an explicitly requested in-place or stacked
-continuation instead. Do not overwrite unrelated work or change the original
-PR without authorization.
+For a replacement PR, preserve the source bookmark. Use `jj new <source-tip>`
+to build on the original commits or `jj duplicate '<fork>..<source-tip>'
+-o <base>` for a separate rebased series. Add fixes in a new change on
+the resulting tip. Create a distinct bookmark for a replacement. For an
+authorized in-place update, rebase the task commits and move the tracked
+PR bookmark to the verified tip if needed. Preserve each layer's bookmark
+in a stack. Do not overwrite unrelated work or change the source PR
+without authorization.
 
 Preserve human Git authorship and co-author trailers. Credit the original
 human contributors in the PR description and link the original PR when there
-is one. If the work will be squashed, preserve their credit in the merge
-commit too, using verified identities rather than guessed emails.
+is one. Keep individual commits and verified identities through the rebase.
 
-Use `modernize` to update the continuation against its intended base and
-current architecture. Rework what is necessary to finish the same goal, not
-unrelated features. Simplify the implementation without dropping intended
-behavior or surfaces. Recheck the source PR too: it may have improved while
-you were working.
+Once the continuation is identified, use `$modernize` in local-only mode
+to check fit and update it against its intended base. Keep changes focused
+on the same goal. Recheck the source PR for improvements before publishing.
 
 Independently verify the original failure and realistic workflows, following
 repository guidance and permissions. Green mocked tests do not prove the user
 experience works. State what remains unverified.
 
-When the requested finish includes a PR, use `file-pr` to file or update it,
-then `babysit-pr` rather than stopping at creation. Use `leaving-pr-comments`
-for replies. Merge or close the original PR only when authorized.
+When the requested finish includes a PR and the continuation is verified,
+use `$file-pr` to file or update it following the repository's GitHub PR
+template. Add image or video proof to GitHub PR Artifacts for that head
+and verify the link. Then hand the PR to `$babysit-pr` once. For requested
+replies use `$leaving-pr-comments`. Only land or close a PR when authorized.
+For landing follow the rebase method in `$tstack-jj`. Local-only work ends
+with a handoff.
 
 Report what you inherited, what you changed, how you verified it, how credit
 was preserved, and any remaining decision.

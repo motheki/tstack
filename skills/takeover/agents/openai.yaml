@@ -1,0 +1,4 @@
+interface:
+  display_name: "Takeover"
+  short_description: "Finish inherited work and preserve human credit"
+  default_prompt: "Use $takeover to recover the goal of this PR, finish it with jj, preserve human credit and verify the updated PR with visual proof."

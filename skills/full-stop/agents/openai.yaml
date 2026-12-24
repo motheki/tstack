@@ -1,4 +1,4 @@
 interface:
   display_name: "Full Stop"
-  short_description: "Prove, review, and prepare a PR without merging"
-  default_prompt: "Use $full-stop to make this PR ready for me to merge."
+  short_description: "Prepare and monitor a PR for the user to merge"
+  default_prompt: "Use $full-stop to rebase, review and publish this PR with visual proof, then monitor it and leave it open for me to merge."

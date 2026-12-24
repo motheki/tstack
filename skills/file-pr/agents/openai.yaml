@@ -1,0 +1,4 @@
+interface:
+  display_name: "File PR"
+  short_description: "File or update a PR with its template and visual proof"
+  default_prompt: "Use $file-pr to open or update a PR from the tested jj bookmark, follow the repository template and add image or video proof to GitHub PR Artifacts."

@@ -1,4 +1,4 @@
 interface:
   display_name: "Leaving PR Comments"
-  short_description: "Write and verify GitHub PR comments"
-  default_prompt: "Use $leaving-pr-comments when posting this comment on my behalf."
+  short_description: "Write and verify GitHub PR replies and issue comments"
+  default_prompt: "Use $leaving-pr-comments to reply to this review with verified evidence and confirm delivery before resolving the thread."

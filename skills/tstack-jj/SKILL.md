@@ -1,247 +1,132 @@
 ---
 name: tstack-jj
-description: "Use jj (Jujutsu) for local version control instead of git. Activate when: the repo has a .jj/ directory, the user or project config mentions jj, the user says 'use jj', or any version control operation is needed in a jj-managed repo. Also use this skill when the user asks to commit, branch, stash, rebase, or perform any git-like operation in a repo that uses jj. If unsure whether the repo uses jj, check for a .jj/ directory."
+description: >-
+  Use Jujutsu (jj) when the user or project requests jj, a workspace has .jj,
+  or a tstack workflow needs local version control. Covers inspecting changes,
+  linear rebases, moving and pushing bookmarks, commits and workspaces.
 ---
 
-# jj (Jujutsu) — Version Control for Agent Workflows
-
-jj is a version control tool that coexists with Git. You use jj locally; the remote is still standard Git. GitHub and collaborators see ordinary git commits and branches.
-
-This skill teaches you how to use jj correctly and idiomatically, especially in agent-assisted development workflows.
-
-## Core Mental Model
-
-jj revolves around **changes**, not branches. Key differences from Git:
-
-- **No staging area.** File modifications are automatically part of the current change. There is no `git add`.
-- **No stash.** Just `jj new` to start fresh work; previous changes stay where they are.
-- **No detached HEAD.** `jj edit` lets you jump to any change and keep working; descendants auto-rebase.
-- **Branches are called bookmarks** and are only needed when pushing to a remote.
-
-The working copy IS a change. Every file modification is instantly tracked in the current change.
-
-## Detecting a jj Repo
-
-Before performing version control operations, check if the repo uses jj:
-
-```bash
-# If .jj/ exists, use jj commands — not git commands
-test -d .jj && echo "jj repo"
-```
-
-When a repo has both `.jj/` and `.git/` (colocated mode), always prefer jj commands for local operations.
-
-## Setup
-
-To initialize jj in an existing Git repo (colocated mode — keeps `.git/` alongside `.jj/`):
-
-```bash
-jj git init --colocate
-```
-
-After init, you may need to track remote bookmarks so jj knows about remote branches:
-
-```bash
-jj bookmark track master@origin        # Track a specific remote branch
-```
-
-jj will usually hint you about this if it's needed.
-
-## Essential Commands
-
-### Inspect State
-
-```bash
-jj log                    # Show change graph + status (replaces git log + git status)
-jj diff                   # Show diff of current change vs parent
-jj diff -r <change>       # Show diff of a specific change
-```
-
-`jj log` output shows `@` for the current change and short Change IDs (e.g., `kxryzmsp`). Change IDs are stable across rebases — use them freely as references. You can use unique prefixes (e.g., `kx` instead of `kxryzmsp`) as long as they are unambiguous.
-
-### Work on Changes
-
-```bash
-jj describe -m "feat: add auth module"   # Set/update description of current change
-jj describe -r <change> -m "new msg"     # Update description of any change
-jj new                                    # Finish current change, start a new empty one
-jj new <change>                           # Start new work branching from a specific change
-jj commit -m "feat: ..."                  # Shorthand: describe current + start new (equivalent to describe + new)
-jj edit <change>                          # Jump to an existing change and continue editing it
-jj abandon                                # Discard the current change entirely
-jj abandon <change>                       # Discard a specific change
-```
-
-**`jj new` is your primary "next task" command.** It seals the current change and gives you a fresh workspace. No add, no commit ceremony.
-
-**`jj abandon`** discards a change completely. The change's modifications are absorbed into its parent. Use it to clean up empty changes, throw away unwanted work, or remove a change from a chain.
-
-**`jj edit` is safe:** if the target change is immutable (already pushed to remote), jj will refuse with an error. You do not need to check this yourself.
-
-After `jj edit`, modifying files amends that change in place. All descendant changes auto-rebase — you never need to manually rebase after editing an ancestor.
-
-### Reorganize History
-
-```bash
-jj split                                 # Interactively split current change into two (or more)
-jj split -r <change>                     # Split a specific change
-jj rebase -s <source> -d <destination>   # Move a change (and its descendants) to a new parent
-jj rebase -d <destination>               # Rebase current branch onto destination
-jj undo                                  # Undo the last jj operation (any operation)
-jj op log                                # View operation-level history
-jj op restore <operation-id>             # Restore repo to any previous operation state
-```
-
-`jj split` opens an interactive editor by default (when no filesets are given). Select which files/hunks belong to the first change; the rest automatically become the second. Repeat to split further.
-
-`jj undo` undoes the last operation regardless of what it was — rebase, split, describe, anything. It is always safe. Nothing is ever truly lost in jj.
-
-### Remote Interaction (Git Bridge)
-
-```bash
-jj git fetch                             # Fetch from remote (like git fetch)
-jj rebase -d master                      # Rebase current work onto latest master
-jj bookmark track master@origin          # Track a remote branch (needed after init or for new remotes)
-jj bookmark create my-feature -r @       # Create a bookmark (= git branch) pointing at current change
-jj bookmark create my-feature -r <chg>   # Create a bookmark pointing at a specific change
-jj bookmark set my-feature -r <change>   # Move an existing bookmark to a different change
-jj git push                              # Push all changed bookmarks to remote
-jj git push --bookmark my-feature        # Push only a specific bookmark
-jj git push --deleted                    # Push bookmark deletions to remote (after jj abandon)
-```
-
-Remote Git branches are automatically mapped to jj **bookmarks** on fetch. The `master` (or `main`) you see in `jj log` IS the remote branch, accessed via bookmark.
-
-After `jj git init --colocate` or when a new remote branch appears, you may need `jj bookmark track <name>@<remote>` to tell jj to follow it. jj will hint you when this is needed.
-
-**Workflow for pushing:**
-1. Finish your work (describe the change)
-2. `jj bookmark create <name> -r <change>` — give it a Git branch name
-3. `jj git push` — push to remote (or `--bookmark <name>` for just one)
-
-**Cleanup after abandoning a pushed change:**
-When you `jj abandon` a change that had a bookmark pushed to remote, the bookmark is deleted locally. Use `jj git push --deleted` to sync that deletion to the remote.
-
-### Parallel Workspaces
-
-```bash
-jj workspace add ../workspace-name       # Create a parallel workspace (like git worktree)
-```
-
-Each workspace gets its own directory but shares the underlying repository store. Multiple agents can work in separate workspaces simultaneously from the same base, then merge results with `jj new <change1> <change2> ...`.
-
-## Agent Workflow Patterns
-
-These patterns leverage jj's strengths for agent-assisted development.
-
-### Pattern 1: Start Next Task
-
-Just `jj new` and begin. No need to add, commit, push, or create a branch first. The previous change is automatically preserved.
-
-```bash
-jj new
-jj describe -m "feat: implement avatar upload"
-# start working...
-```
-
-### Pattern 2: Interrupt and Resume
-
-To handle an urgent task mid-work:
-
-```bash
-jj new master            # Branch off master for the urgent fix
-# ... do the fix ...
-jj describe -m "fix: critical auth bug"
-jj edit <previous-change> # Jump back to where you were
-# ... resume previous work ...
-```
-
-No stash, no branch switching, no state to restore.
-
-### Pattern 3: Split After the Fact
-
-After producing a large change, split it into logical pieces:
-
-```bash
-jj split                 # Interactive: pick files/hunks for first change, rest goes to second
-jj split                 # Split again if needed
-```
-
-If a split goes wrong, `jj undo` and try again.
-
-### Pattern 4: Skeleton Planning (Recommended for Complex Tasks)
-
-Create empty changes as a plan, then fill them in order:
-
-```bash
-jj commit -m "refactor: extract auth module"
-jj commit -m "feat: add token refresh logic"
-jj commit -m "test: update auth tests"
-jj commit -m "docs: update API documentation"
-```
-
-Then work through them:
-
-```bash
-jj edit <first-change>   # Jump to first skeleton change
-# ... implement ...
-jj edit <next-change>    # Jump to next (previous work auto-rebases descendants)
-# ... implement ...
-```
-
-Each change's description serves as both the commit message and the acceptance criteria. Verify your implementation matches the description before moving on.
-
-The description field supports the same format as git commit messages: first line is the title, blank line, then body. You can write detailed specs or prompts in the body with `-m`.
-
-### Pattern 5: Undo and Recover
-
-```bash
-jj undo                  # Undo last operation, no questions asked
-jj op log                # See full operation history if you need to go further back
-jj op restore <op-id>    # Jump to any point in operation history
-```
-
-Prefer `jj undo` over trying to manually reverse changes. It is always correct and safe.
-
-## Common Mistakes to Avoid
-
-- **Do not use `git add`, `git commit`, `git stash`, or `git checkout` in a jj repo.** Use jj equivalents instead.
-- **Do not try to `jj edit` an immutable (published) change** without good reason. jj will block this. If you need to fix something in published history, use `jj new <change>` to create a follow-up change instead.
-- **Do not create bookmarks for local-only work.** Bookmarks are only needed when pushing to remote. Local work is tracked by Change IDs.
-- **Do not worry about "losing" changes.** jj's operation log preserves everything. Use `jj undo` or `jj op restore` to recover from any mistake.
-
-## Quick Reference
-
-| Task | jj command |
-|------|-----------|
-| Initialize in existing git repo | `jj git init --colocate` |
-| See what's going on | `jj log` |
-| Describe current change | `jj describe -m "..."` |
-| Start next task | `jj new` |
-| Branch from specific change | `jj new <change>` |
-| Edit an older change | `jj edit <change>` |
-| Discard a change | `jj abandon` / `jj abandon <change>` |
-| Split a change | `jj split` |
-| Undo anything | `jj undo` |
-| Fetch remote | `jj git fetch` |
-| Track a remote branch | `jj bookmark track <name>@<remote>` |
-| Rebase onto master | `jj rebase -d master` |
-| Create bookmark for push | `jj bookmark create <name> -r @` |
-| Move existing bookmark | `jj bookmark set <name> -r <change>` |
-| Push to remote | `jj git push` |
-| Push specific bookmark | `jj git push --bookmark <name>` |
-| Push bookmark deletions | `jj git push --deleted` |
-| Merge multiple changes | `jj new <chg1> <chg2> ...` |
-| Parallel workspace | `jj workspace add <path>` |
-
-## Beyond This Skill
-
-This skill covers the most common operations. For advanced usage not covered here, use:
-
-```bash
-jj help                  # List all commands
-jj help <command>        # Detailed help for a specific command
-jj help -k <keyword>     # Search help by keyword
-```
-
-jj has rich functionality (revsets, templates, custom aliases, conflict resolution, etc.) that you can explore via `jj help` and apply based on the situation. The official documentation is at https://jj-vcs.github.io/jj/.
+# Jujutsu (jj)
+
+Use jj for local version control, including in colocated repositories with
+both `.jj` and `.git`. Use `jj git` for remote transport. GitHub sees commits
+and branches. Use GitHub tools for hosted PRs, reviews, checks and artifacts.
+A request to inspect or prepare work does not authorize publishing it.
+
+Keep history linear. Rebase the task commits onto a single fetched base.
+Avoid merge commits, multi-parent changes and merging the base into the PR.
+Use one local bookmark per published head. Review-only and comment-only
+work leaves commits and bookmarks untouched.
+
+## Start in the right workspace
+
+- Run `jj root` from the working directory to detect an enclosing workspace.
+  Check `jj status`, `jj log`, `jj diff`, `jj git remote list` and
+  `jj bookmark list --all-remotes` before changing state.
+- For a new checkout use `jj git clone <url>`. When setting up jj in an
+  existing Git checkout is authorized, run `jj git init --colocate` at its
+  root. Otherwise leave its configuration alone. If jj is unavailable, do
+  the host-only work you can and report what needs jj.
+- The working copy `@` is a change. jj snapshots tracked files and eligible
+  new files when commands run. Check for ignored, untracked or unrelated
+  files. Keep captures and temporary reports outside the workspace.
+- Use a stable **change ID** to follow local edits and rebases. Use the full
+  **commit ID** for GitHub, review scope, proof and merge checks. The latter
+  changes when you rewrite a description, contents or parents. Read it with
+  `jj log --no-graph -r <tip> -T 'commit_id'`. Resolve ambiguous IDs before use.
+
+## Work on changes
+
+| Event | Action |
+|---|---|
+| Start independent work | `jj new <base>` creates a child. `jj new` without a base builds on `@` and includes its history. |
+| Pause and resume | Record the change ID, use `jj new <base>` for the interruption, then `jj edit <change>` to resume mutable work. |
+| Describe the change | `jj describe -m "fix: preserve the last export row"` keeps editing it. `jj commit -m "..."` starts an empty child, so the finished tip is now `@-`. |
+| Split or plan work | Use `jj split` for interactive separation, or plan a stack with successive `jj commit -m "..."` calls and fill mutable changes with `jj edit <change>`. |
+| Continue shared or immutable work | Add a follow-up with `jj new <tip>`. Editing an ancestor also rewrites descendants. Check who owns them first. |
+| Isolate a busy workspace | `jj workspace add -r <base> ../task` creates a fresh child there. Workspaces share history and bookmarks. Avoid rewriting another workspace's changes. |
+| Stack changes | Use `jj new <previous-tip>` for the next change. To relocate one owned commit use `jj rebase -r <change> -o <parent>` after checking descendants. |
+
+No staging or stashing is needed. Use change IDs for scratch work and
+bookmarks for named lines of work or PR heads. Preserve unrelated user
+work and human attribution. Omit generated bylines and tool credits.
+
+## Scope a review or rebase
+
+1. Get the actual target and source repos, branches and head SHA from GitHub
+   or the task. The base can be a release branch or another stack layer.
+   Match each repo to its remote. Fetch with `jj git fetch --remote <remote>`
+   for each relevant remote. Use `<base>@<base-remote>` for the fetched base.
+   For an existing PR record the full pre-update head SHA and verify it
+   against `<head>@<head-remote>` before starting. When updating the PR,
+   track its existing bookmark if necessary with
+   `jj bookmark track <head>@<head-remote>`. Check for a conflicting or
+   unexpectedly moved local target before rewriting anything.
+2. Choose the actual task tip, excluding empty children and unrelated work.
+   Inspect the range with `jj log -r '<base>..<tip>'`. For the PR diff,
+   find `jj log -r 'fork_point(<base> | <tip>)'` and use
+   `jj diff --from <fork> --to <tip>` (add `--stat` for size). For just the
+   working change use `jj diff -r @`. Save the old fork and tip commit IDs.
+3. When a rebase is authorized, inspect `jj log -r '<first-change>::'`.
+   For a mutable stack whose descendants all belong to the task, run
+   `jj rebase -s <first-change> -o <base>@<base-remote>`. For stacked PRs
+   rebase from the bottom and check each layer against its intended parent.
+   If the series is immutable or has unrelated descendants, preserve the
+   originals and replay a separate copy with
+   `jj duplicate '<fork>..<tip>' -o <base>@<base-remote>`. Work on the new
+   IDs. Never override immutability. Check `jj status` and `jj log`,
+   inspect conflicts with `jj resolve --list -r <change>` and resolve them
+   on the affected changes before testing the resulting tip.
+4. Compare intent with `jj interdiff --from '<old-fork>..<old-tip>' --to
+   '<new-base>..<new-tip>'` and inspect the final diff. Use the saved commit
+   IDs for the old range. Rerun checks on the new tip. A changed commit ID
+   requires rechecking proof and approval coverage. Verify the task
+   introduced no merge commits or unresolved conflicts with
+   `jj log -r '(<new-base>..<new-tip>) & (merges() | conflicts())'`.
+
+## Publish only the intended bookmark
+
+- Reuse the task bookmark when it exists. For a new head choose an
+  unused non-default name and run `jj bookmark create <head> -r <tip>`.
+  A local bookmark normally follows a rewritten commit. A new child does
+  not advance it. Check `jj bookmark list --all-remotes` after every rebase
+  or follow-up. If the task bookmark still needs moving, run
+  `jj bookmark move <head> --to <tip>` (or `jj bookmark set <head> -r <tip>`
+  after confirming it exists). Never move the base or another layer's
+  bookmark. Verify each published target equals its described, tested tip,
+  excluding empty children, conflicts and unrelated changes.
+- Before pushing, compare the live head and fetched remote bookmark to the
+  saved pre-update SHA (or verify the new name is still unused). If either
+  changed, stop and reassess. jj checks against its last fetched state.
+  Never fetch and blindly retry a rejected push.
+- Preview `jj git push --remote <head-remote> --bookmark <head> --dry-run`.
+  If only the expected update appears, repeat without `--dry-run`. Read back
+  the remote SHA and verify it matches the tested commit ID. Return the
+  branch, base and full SHA to the calling workflow. Keep PR creation,
+  watching and merging in that workflow.
+
+## Land a PR only when authorized
+
+The publishing workflow must first follow the repository's GitHub PR
+template and add verified image or video proof to GitHub PR Artifacts
+for the tested commit. A local rebase or bookmark push alone never
+triggers PR creation, artifact uploads or landing.
+
+Prefer GitHub **Rebase and merge** to keep the individual commits linear.
+Pin the tested full SHA with `gh pr merge <url> --rebase --match-head-commit <sha>`
+or the host's equivalent rebase method and expected head. If rules or a
+required queue prevent rebase, report the constraint before choosing
+another method. Never bypass protections or push directly to the base.
+Verify the final PR state and resulting base commit on GitHub. Rebasing
+can give the landed commits new IDs.
+
+## Recover deliberately
+
+Inspect `jj op log` before `jj undo` or `jj op restore <operation-id>`.
+Check for intervening work in other workspaces. Local undo cannot reverse
+a remote push. `jj abandon <change>` discards the change and rebases its
+descendants. Use it only for work intended for removal. Inspect affected
+bookmarks separately and never push unrelated deletions.
+
+For version-specific options use `jj help <command>`, `jj help -k revsets`
+or `jj help -k templates`.

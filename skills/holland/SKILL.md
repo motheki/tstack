@@ -1,12 +1,20 @@
 ---
 name: holland
-description: Run a Codex review loop when asked for "holland", "sol loop", or "sol-loop".
+description: >-
+  Run one independent reviewer per round for "holland", "sol loop" or
+  "sol-loop", or when a shipping workflow needs review of a verified diff
+  or substantive fix. Recheck changed behavior and open findings.
 ---
 
-# holland
+# Holland
 
 Have an independent Codex reviewer check the change before or after opening a PR.
 Keep fixes focused. Stop if review changes start growing the PR meaningfully.
+When a parent workflow owns publication, return the verdict and proof to
+that caller. A review by itself grants no push, comment or watch permission.
+Keep reviewers read-only. If the owner rebases the commits onto a new
+base, refresh the review scope and discard stale verdicts. In read-only
+mode report findings to the caller without editing files or moving bookmarks.
 
 ## Reviewer
 
@@ -25,11 +33,11 @@ switching models. Use one read-only reviewer at a time.
   provider for that target (Codex for Sol). Send `role: "review"`, the brief as
   `task`, and set `target.providerInstanceId` and `target.model` to the
   selected provider instance ID and model ID.
-  Use the shared checkout so uncommitted changes are visible. Follow the
+  Use the shared jj workspace so the reviewed snapshot is visible. Follow the
   returned `next` instruction. Never poll or use `t3_thread_send` for a recheck.
 - Reviewers must never launch children or watch PRs. The parent owns pushes,
-  links and watches. For an existing PR use `pull_request_read` to confirm the
-  base and head. A review alone does not take ownership.
+  links and watches. For an existing PR confirm the base and head with
+  `pull_request_read` in T3 Code or `gh pr view <url>` elsewhere.
 
 ## Budget
 
@@ -40,22 +48,27 @@ switching models. Use one read-only reviewer at a time.
 
 ## 1. Scope
 
-Check `git status --short` and keep unrelated changes out of scope (stop and
-ask if they overlap). Find the base commit (`git merge-base HEAD
-origin/<base-branch>` after `git fetch origin`, or `HEAD` for uncommitted work
-only). Record `git diff --shortstat <base>` and run checks before review.
+Use `$tstack-jj` to inspect `jj status`, snapshot the task tip and exclude
+unrelated edits. Clarify overlapping changes before editing. For a PR,
+fetch the actual base and resolve `fork_point(<base>@<remote> | <tip>)`.
+For a single working change use `jj diff -r @`. Run checks, record the
+full commit IDs and capture `jj diff --stat --from <fork> --to <tip>`
+or `jj diff --stat -r <tip>` for one change. Give the reviewer pinned
+revisions, even if the working copy moves.
 
 ## 2. Review brief
 
-Send this brief in round 1:
+Use the following brief for the first round.
 
 ```
 Review only. Do not edit, commit, push, comment, watch PRs, or start subagents.
 Repo: <abs path>
-Base: <sha> (diff with `git diff <base> [-- <paths>]`, plus untracked files in `git status --short`)
+Scope: <full fork and tip SHAs, or single change SHA>
+Read with jj --ignore-working-copy diff --from <fork> --to <tip> [-- <paths>]
+For a single change use jj --ignore-working-copy diff -r <tip> [-- <paths>]
 Intent: <1-2 sentences>
 Out of scope: <scope>
-Checks: <results; note missing or pre-failing>
+Checks: <results, including missing or pre-existing failures>
 
 Read surrounding code. Find real bugs, broken callers, or mismatches with intent.
 Skip style unless it hides a bug. Favor the smallest change.
@@ -73,14 +86,13 @@ S1 [blocker|should|nit] <file>:<line> <issue>. Fix: <suggestion>
 Verify each finding and its severity yourself. Rare edge cases, other paths,
 or bare "add a test" asks are nits no matter how they are labeled.
 
-- **Agree:** Make the smallest fix (prefer deleting or narrowing code over
-  adding helpers, caches, or options) and prove it works. Keep a permanent test
-  only if it clears the repo's testing bar.
-- **Disagree:** Reply with concrete evidence (`file:line`, test, or output).
-- **Nit or out of scope:** Decline in one line and note it as a follow-up.
+- For a verified bug within scope, make the smallest authorized fix and
+  prove it works. Keep a permanent test only if it clears the repo's bar.
+- When disputing a finding, cite evidence (`file:line`, test or output).
+- For nits or unrelated requests, decline in one line and note any follow-up.
 
-Re-run checks and `git diff --shortstat <base>`. If the PR grew meaningfully
-from review changes, stop immediately and check with the user before doing more.
+Rerun checks and `jj diff --stat` on the updated tip. If the PR grew
+meaningfully from review changes, stop and check with the user.
 
 ## 4. Follow-up rounds
 
@@ -88,19 +100,25 @@ Run another round only if a blocker or `should` is still open, or if behavior
 code changed after the last review.
 
 Start a fresh reviewer each round with the original brief, what you fixed
-or disputed (with evidence), and the diff since the last round. Ask the reviewer to check only open findings and changed code, and mark
+or disputed (with evidence), and the diff since the last round. Ask the
+reviewer to check only open findings and changed code, and mark
 each old ID as `resolved` or `still open: <reason>`.
 
 ## 5. Finish
 
-- **Approved:** No open blockers or `should` items on the current diff.
-- **Stuck or out of rounds:** Summarize both sides in 2-3 lines each and let
-  the user decide. Hitting the round limit is not approval.
+- Approve only when the reviewer clears all blockers and `should` items
+  on the current diff.
+- If stuck or out of rounds, summarize both sides in 2–3 lines each and
+  let the user decide. The round limit grants no approval.
 
-Do not push during the loop. Push after approval only if asked. When pushing to
-a PR, link it immediately in T3 Code with `link_pull_request` (full URL).
-Use `pull_request_update` to record the round count and verdict in the PR
-body, preserving other text. Example: `Review: approved after 2 rounds.`
+Do not push during the loop. If explicitly asked to push after approval,
+use `$tstack-jj` to move only the PR bookmark to the verified tip if needed
+and push it. Immediately `link_pull_request` by full URL in T3 Code.
+For an authorized PR update use only **PR template and proof** in `$file-pr`.
+Follow the repository's GitHub PR template, publish image or video proof
+to GitHub PR Artifacts for the verified head, and record the rounds and
+verdict alongside the proof link without replacing other text. In T3 Code
+use `pull_request_update`. For a requested GitHub reply use `$leaving-pr-comments`.
 
-Summarize in the user thread: rounds, model used, diff size before/after,
-what changed, declined findings, and whether you pushed.
+In the user thread report the rounds, model used, diff size before and
+after, changes, declined findings and whether you pushed.

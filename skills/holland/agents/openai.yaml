@@ -1,0 +1,4 @@
+interface:
+  display_name: "Holland"
+  short_description: "Run an independent Sol review and recheck fixes"
+  default_prompt: "Use $holland to review this jj diff and recheck substantive fixes without pushing."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Refresh active work with jj or retire obsolete tasks"
+  default_prompt: "Use $catch-up to check what still matters in this thread, rebase viable work or retire obsolete work we own."

@@ -1,17 +1,23 @@
 ---
 name: full-send
-description: Trigger this if the user says 'full send'.
+description: >-
+  When the user explicitly requests "full send" or invokes $full-send,
+  finish, verify, review, file and watch the PR, then use Rebase and
+  merge on the verified head once all gates pass.
 ---
 
 # Full Send
 
 Complete the task end-to-end unattended, from current state to a merged PR.
-Only assume this autonomy when the user explicitly says "full send".
+Only an explicit "full send" request or `$full-send` invocation starts
+this workflow. A green check or review event cannot start it.
 
 ## Permissions granted
 
-- Merge the PR once the merge gate passes.
-- Force-push this task's branch with `--force-with-lease` after a rebase.
+- Once the gate passes, land the PR with GitHub's Rebase and merge.
+- Rebase the task commits onto the fetched base. Use `$tstack-jj` to
+  create or move only the PR bookmark to the tested tip and check the
+  pre-rebase remote SHA before pushing. Never push to the default branch.
 - Run whatever direct proof or tests the change needs without asking first
   (including browser, simulator/device, app, or dev-server checks). This
   overrides ask-first test rules, not repo rules on *how* to test or what
@@ -19,34 +25,55 @@ Only assume this autonomy when the user explicitly says "full send".
 
 ## Steps
 
-1. **Finish the change:** Create a branch if on the default branch. Make the
-   smallest change that solves the goal.
-2. **Prove it:** Verify every change directly (repro before/after, repo checks,
-   or running the app for UI/runtime work). Delete temporary repro tests unless
-   they clear the repo's testing bar.
-3. **Review** the change on the freshly fetched target base with `holland`
-   (latest Codex Sol). Rebase first if needed and rerun proof. Resolve
-   substantive findings before filing. Report a blocked review honestly.
-4. **File** or update a non-draft PR with `file-pr`. Include verification
-   and the review result. Link every layer in T3 Code.
-5. **Babysit** with `babysit-pr`. Prove fixes and recheck changed behavior
-   with `holland` before pushing. In T3 Code the owning thread uses
-   `watch_pull_request` with `until: "merged"` when waiting. Resume at
-   this step on a wake. Use `unwatch_pull_request` before handoff or questions.
-6. **Merge:** When the merge gate passes, merge via the repo's normal method
-   (never `--admin`). In T3 Code use `pull_request_merge` with
-   `expectedHeadSha` set to the verified `headSha` from `pull_request_read`.
-   If the head changed, repeat proof and review on the new diff.
-   Reread the PR if the result is open or unknown. While a queue or automatic
-   merge is pending, keep a `merged` watch active. Verify the final state
-   and retrieve the merge commit from the host if T3 omits it.
-7. **Report:** Share the PR link, merge commit, proof, and decisions made.
+1. **Finish the change.** Use `$tstack-jj` for all local work. Inspect
+   `jj status` and the intended base. For an existing PR save the original
+   remote head SHA before editing. For new work use `jj new <base>@<remote>`
+   if a fresh change is needed. Keep unrelated work separate, make the
+   smallest fix and describe the task tip before verification.
+2. **Prove it.** Fetch the target base. If it moved, use `$modernize` in
+   local-only mode to assess and rebase before review. Verify every change
+   directly with a reproduction, repo checks or the running app. Remove
+   temporary tests unless they clear the repo's bar. Capture an image or
+   video of the result on the final tip.
+3. **Review.** Once checks pass, run `$holland` on that diff. Fix substantive
+   findings and repeat proof and review for changed behavior. Stop and
+   report if review is blocked.
+4. **File.** On approval pass the original remote SHA, tested tip SHA,
+   review and proof to `$file-pr`. Open or update the PR following the
+   repository's GitHub PR template. Publish verified image or video proof
+   to GitHub PR Artifacts and include the link and review result in the
+   body. Mark ready when verified. Link every layer in T3 Code.
+5. **Monitor.** Once the PR and proof are verified, the owning parent
+   runs `$babysit-pr` once. On a CI or review wake resume that watch.
+   When a reply is needed use `$leaving-pr-comments`. On a fix, rebase or
+   new head, reconcile intervening work, then repeat steps 2–4 against
+   the newly verified remote SHA. Retain the active watch and avoid a
+   duplicate push. In T3 Code use `watch_pull_request` with
+   `until: "merged"` when waiting. Unwatch before handoff or questions.
+6. **Land the verified head.** When the gate passes use `pull_request_merge`
+   in T3 Code if it supports selecting rebase with `expectedHeadSha` set to
+   the verified `headSha`. Otherwise use
+   `gh pr merge <url> --rebase --match-head-commit <sha>`. If repository
+   rules or a queue prevent rebase, report the blocker. Never silently
+   switch to squash or a merge commit, or use `--admin`. If the head
+   changes, repeat proof, review and artifact verification before retrying.
+   Reread the PR on an open or unknown result. While queued, keep the
+   `merged` watch active. Verify the final state and resulting commit on
+   the base through GitHub.
+7. **Report.** Unwatch and share the PR link, landed commit, verified
+   artifact URL and decisions made.
 
 ## Merge gate
 
-All true on the latest commit:
+Check the landing method and any existing auto-merge or queue settings
+before pushing or waiting. Use `gh repo view <owner/repo> --json rebaseMergeAllowed`
+and the base branch rules. If an existing automation could land unverified
+changes or use a different method, resolve that conflict within the task's
+permissions or report the blocker.
 
-- Proof covers every change in the diff.
+- Repository and queue rules allow Rebase and merge.
+- The PR is open and ready for review. Proof covers every change in the
+  diff and the verified PR artifact matches this head.
 - All required checks and approvals passed. Configured review bots finished
   and each finding was fixed or dismissed with a reason.
 - No human review still requests changes. If T3 omits the review decision or

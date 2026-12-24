@@ -1,0 +1,4 @@
+interface:
+  display_name: "Council"
+  short_description: "Run three independent reviews and compare scores"
+  default_prompt: "Use $council to review this change for correctness, integration risks and failure handling, then report each score."

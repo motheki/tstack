@@ -23,6 +23,7 @@ Exit codes
   2  bad arguments, unknown PR, or another pr-wait already watches this PR
 
 Events
+  - the PR head changed, even while checks are pending
   - a required check failed (name and link)
   - all checks finished on the head (one summary line)
   - a new comment, review, thread, or thread reply from someone other than the
@@ -276,8 +277,8 @@ class Watcher:
         tmp.write_text(json.dumps(self.state))
         tmp.replace(self.path)
 
-    def say(self, line: str) -> None:
-        if line not in self.printed:
+    def say(self, line: str, *, repeat: bool = False) -> None:
+        if repeat or line not in self.printed:
             self.printed.add(line)
             print(f"#{self.pr} {line}", flush=True)
 
@@ -397,9 +398,11 @@ class Watcher:
         # gh pr checks follows the branch. A push between the two reads
         # can mix one head's review with another head's checks.
         ready = green and reviewed and self.until == "ready"
+        old_head = self.state.get("head_oid")
+        head_changed = old_head is not None and old_head != head
         checks_key = f"checks:{head}"
         report_checks = bool(checks) and all_done and (stable or self.baseline) and checks_key not in self.reported
-        if failures or report_checks or ready or (green and self.until == "green"):
+        if head_changed or failures or report_checks or ready or (green and self.until == "green"):
             current = gh([
                 "api", f"repos/{self.repo}/pulls/{self.pr}",
                 "--jq", "[.state, .head.sha, .base.ref, .base.sha] | @tsv",
@@ -407,6 +410,13 @@ class Watcher:
             if current != ["open", head, base, base_oid]:
                 self.prev_snapshot = None
                 return
+
+        # A bookmark can move back to a previously seen commit. Compare
+        # consecutive heads rather than suppressing a SHA for the entire run.
+        self.state["head_oid"] = head
+        if head_changed:
+            self.events += 1
+            self.say(f"head changed from {old_head[:7]} to {short}, recheck the diff and PR proof", repeat=True)
 
         fail_lines: list[str] = []
         for name in failures:
@@ -465,7 +475,7 @@ class Watcher:
             self.state["base_oid"] = base_oid
         merge_state = pr["mergeStateStatus"]
         dirty_line = f"merge state is DIRTY: the branch conflicts with {base}, rebase it"
-        behind_line = f"merge state is BEHIND: update the branch from {base} before merging"
+        behind_line = f"merge state is BEHIND: rebase the PR commits onto {base} before landing"
         if merge_state != "UNKNOWN":
             if merge_state in ("BEHIND", "DIRTY") and self.state["merge_state"] != merge_state:
                 line = dirty_line if merge_state == "DIRTY" else behind_line

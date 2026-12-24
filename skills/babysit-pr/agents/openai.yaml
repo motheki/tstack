@@ -1,0 +1,4 @@
+interface:
+  display_name: "Babysit PR"
+  short_description: "Watch CI, reviews, head changes and PR proof"
+  default_prompt: "Use $babysit-pr to monitor this PR, flag stale proof and report when it is ready without merging."
